@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculator</title>
+<link rel="stylesheet" href="interface.css">
+
+</head>
+<body>
+<div class="calc">
+  <div class="display">
+    <div id="expr"></div>
+    <div id="result">0</div>
+  </div>
+  <div class="grid">
+    <button class="btn fn" data-action="clear">C</button>
+    <button class="btn fn" data-action="sign">+/−</button>
+    <button class="btn fn" data-action="percent">%</button>
+    <button class="btn op" data-op="/">÷</button>
+
+    <button class="btn num" data-num="7">7</button>
+    <button class="btn num" data-num="8">8</button>
+    <button class="btn num" data-num="9">9</button>
+    <button class="btn op" data-op="*">×</button>
+
+    <button class="btn num" data-num="4">4</button>
+    <button class="btn num" data-num="5">5</button>
+    <button class="btn num" data-num="6">6</button>
+    <button class="btn op" data-op="-">−</button>
+
+    <button class="btn num" data-num="1">1</button>
+    <button class="btn num" data-num="2">2</button>
+    <button class="btn num" data-num="3">3</button>
+    <button class="btn op" data-op="+">+</button>
+
+    <button class="btn num wide" data-num="0">0</button>
+    <button class="btn num" data-action="dot">.</button>
+    <button class="btn eq" data-action="equals">=</button>
+  </div>
+  <p class="kbd">Click Esc to clear</p>
+</div>
+
+<script>
+(function(){
+  const exprEl = document.getElementById('expr');
+  const resultEl = document.getElementById('result');
+  let cur='0', prev=null, op=null, justCalc=false, expr='';
+
+  const opSymbols = {'+':'+','-':'−','*':'×','/':'÷'};
+
+  function display(val){
+    const n = parseFloat(val);
+    if(!isNaN(n) && isFinite(n)){
+      const s = parseFloat(n.toPrecision(12)).toString();
+      resultEl.textContent = s.length > 14 ? n.toExponential(6) : s;
+    } else {
+      resultEl.textContent = val;
+    }
+    exprEl.textContent = expr;
+  }
+
+  function inputNum(n){
+    if(justCalc){ cur=n; expr=''; justCalc=false; }
+    else if(cur==='0' && n!=='.') cur=n;
+    else if(n==='.' && cur.includes('.')) return;
+    else cur+=n;
+    display(cur);
+  }
+
+  function inputOp(o){
+    if(prev!==null && op && !justCalc) calculate(true);
+    prev=parseFloat(cur); op=o;
+    expr=resultEl.textContent+' '+opSymbols[o];
+    justCalc=false;
+    exprEl.textContent=expr;
+  }
+
+  function calculate(chain=false){
+    if(prev===null || !op) return;
+    const a=prev, b=parseFloat(cur);
+    let res;
+    if(op==='+') res=a+b;
+    else if(op==='-') res=a-b;
+    else if(op==='*') res=a*b;
+    else if(op==='/') res=b===0?'Error':a/b;
+    if(!chain) expr=a+' '+opSymbols[op]+' '+b+' =';
+    cur=res==='Error'?'Error':String(parseFloat(res.toPrecision(12)));
+    if(!chain){ prev=null; op=null; }
+    else prev=parseFloat(cur);
+    justCalc=!chain;
+    display(cur);
+  }
+
+  function clear(){ cur='0'; prev=null; op=null; justCalc=false; expr=''; display('0'); }
+
+  document.querySelector('.grid').addEventListener('click', e=>{
+    const btn=e.target.closest('.btn'); if(!btn) return;
+    if(btn.dataset.num!==undefined) inputNum(btn.dataset.num);
+    else if(btn.dataset.op) inputOp(btn.dataset.op);
+    else if(btn.dataset.action==='clear') clear();
+    else if(btn.dataset.action==='equals') calculate();
+    else if(btn.dataset.action==='dot') inputNum('.');
+    else if(btn.dataset.action==='sign'){ cur=String(parseFloat(cur)*-1); display(cur); }
+    else if(btn.dataset.action==='percent'){ cur=String(parseFloat(cur)/100); display(cur); }
+  });
+
+  document.addEventListener('keydown', e=>{
+    if('0123456789'.includes(e.key)) inputNum(e.key);
+    else if(e.key==='.') inputNum('.');
+    else if(e.key==='+') inputOp('+');
+    else if(e.key==='-') inputOp('-');
+    else if(e.key==='*') inputOp('*');
+    else if(e.key==='/'){ e.preventDefault(); inputOp('/'); }
+    else if(e.key==='Enter'||e.key==='=') calculate();
+    else if(e.key==='Backspace'){ if(cur.length>1) cur=cur.slice(0,-1); else cur='0'; display(cur); }
+    else if(e.key==='Escape') clear();
+  });
+
+  display('0');
+})();
+</script>
+</body>
+</html>
